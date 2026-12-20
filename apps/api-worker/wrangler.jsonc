@@ -58,12 +58,15 @@
   // config, pooled connections to the direct Neon endpoint).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "0857f5560fc548319ec6a106f095db5f" }],
   "placement": { "mode": "smart" },
-  // The hold sweep (G2.6): expires capacity holds past their instant and emits
-  // the events. Correctness does not depend on it, so it runs every 15 minutes
-  // rather than every minute, which would keep the Neon compute awake around
-  // the clock. Named environments inherit it; cron triggers never fire under
+  // The scheduled sweeps (holds, checkouts, email, cleanup; see
+  // src/scheduled.ts). Correctness does not depend on them. Pre-production
+  // (owner, 2026-12-20): hourly, because every run wakes the Neon compute for
+  // at least its 5-minute idle timeout, and every 15 minutes on the demo and
+  // staging together used more than the Free plan's 100 compute hours a
+  // month. Go back to "*/15 * * * *" before the first live pilot booking.
+  // Named environments inherit it; cron triggers never fire under
   // `wrangler dev` or the Workers test runtime.
-  "triggers": { "crons": ["*/15 * * * *"] },
+  "triggers": { "crons": ["7 * * * *"] },
   // Per-IP limit on the sign-in endpoints, on top of the per-user limit in the
   // database, and a per-address, per-tenant limit on public commands such as
   // quote creation, which write rows. Namespace ids are account-unique
@@ -159,6 +162,10 @@
     // the staging widget exists; until then guests send no token and staging
     // refuses the protected public commands (human_check_required).
     "staging": {
+      // No cron on staging (owner, 2026-12-20): it only needs to run during a
+      // rehearsal, and the integration suites call the sweeps directly. A
+      // cron here would wake staging's own Neon compute all month.
+      "triggers": { "crons": [] },
       "routes": [{ "pattern": "api-staging.tidegrid.us", "custom_domain": true }],
       "workers_dev": false,
       "preview_urls": false,
