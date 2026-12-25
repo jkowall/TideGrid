@@ -115,6 +115,11 @@ test.describe("the day list by source (G2.12e)", () => {
     }
 
     // 4. Every source again, and Book from the first trip header that offers it.
+    // A day with no trips has no filters, so move on to one that has them.
+    for (let i = 0; i < 7 && (await source.count()) === 0; i++) {
+      await page.getByRole("button", { name: "Next day" }).click();
+      await dayLoaded(page);
+    }
     await source.selectOption("");
     await dayLoaded(page);
     let book = page
